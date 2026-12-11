@@ -31,6 +31,8 @@ const Doors = [
   [7, 0, 'N'], [8, 0, 'N'], [6, 0, 'E'], [8, 0, 'E'], [2, 0, 'N'], [13, 0, 'N'], [7, 3, 'N'], [9, 3, 'N'], [4, 2, 'E'], [10, 2, 'E'],
   [1, 3, 'N'], [14, 3, 'N'], [2, 4, 'N'], [4, 6, 'E'], [5, 6, 'E'], [10, 5, 'E'], [11, 6, 'E'], [13, 4, 'N'], [13, 8, 'E'], [14, 9, 'N'],
   [13, 8, 'N'], [9, 8, 'N'], [12, 10, 'E'], [5, 8, 'N'], [6, 10, 'E'], [2, 8, 'N'], [4, 10, 'E'],
+  // second ways in and out, so every room is a loop you can run through instead of a dead end
+  [3, 7, 'N'], [8, 7, 'N'], [9, 4, 'N'], [13, 7, 'N'], [14, 7, 'N'], [11, 3, 'N'], [4, 8, 'N'], [12, 8, 'N'],
 ];
 const doorSet = new Set(Doors.map(([x, z, d]) => `${x},${z},${d}`));
 const Cell = (x, z) => (x < 0 || z < 0 || x >= GW || z >= GH ? '#' : Layout[GH - 1 - z][x]);
@@ -245,7 +247,7 @@ export class MansionLevel {
     for (const [x, z, yaw] of [[6.3, 18.6, 0], [8.7, 18.6, 0], [6.3, 20.4, 180], [8.7, 20.4, 180], [4.6, 19.5, 90]]) F('D', 'dining_chair_02', x, z, yaw, 0.95);
     F('D', 'vintage_grandfather_clock_01', 14.5, 16, 270, 2.1); F('D', 'GothicCommode_01', 3, 23.4, 180, 0.9);
     H('D', 0.6, 21, 90);
-    for (const x of [20, 22.5, 25, 27.5, 30]) F('Y', 'wooden_bookshelf_worn', x, 23.5, 180, 2.2);
+    for (const x of [20, 22.5, 28, 30.5]) F('Y', 'wooden_bookshelf_worn', x, 23.5, 180, 2.2);   // gap at 25.5 = the north door
     for (const x of [21, 24]) F('Y', 'wooden_bookshelf_worn', x, 15.5, 0, 2.2);
     F('Y', 'ArmChair_01', 28.2, 17.6, 200, 1.0); F('Y', 'gothic_coffee_table', 26.6, 18.5, 0, 0.47); F('Y', 'Rockingchair_01', 31, 21, 250, 1.05);
     H('Y', 32.4, 21.6, 270);

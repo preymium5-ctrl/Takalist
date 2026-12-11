@@ -413,6 +413,15 @@ export const Audio = {
   },
 
   setMasterVolume(v) { if (master) master.gain.value = v; },
+  /** pull the music down for a moment (a howl) and bring it back */
+  duckMusic(k, secs) {
+    if (!ctx || !musicBus) return;
+    const g = musicBus.gain, t = ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(k, t + 0.4);
+    g.setValueAtTime(k, t + Math.max(0.5, secs * 0.7));
+    g.linearRampToValueAtTime(1, t + Math.max(1.5, secs + 1.2));
+  },
 
   updateListener(camera) {
     if (!ctx) return;

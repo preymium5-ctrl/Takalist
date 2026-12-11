@@ -107,16 +107,20 @@ export class Player {
       this.height = lerp(this.height, target, Math.min(1, dt * 8));
 
       // head bob + footsteps
+      // the bob is driven by distance walked, so every dip of the head lands on a footstep
       if (this.speed > 0.2) {
-        this.bobT += dt * (this.sprinting ? 13 : this.crouching ? 6 : 9);
-        this.stepDist += moved;
         const stride = this.sprinting ? 0.95 : this.crouching ? 0.55 : 0.7;
-        if (this.stepDist > stride) { this.stepDist = 0; this.footstep(); }
+        const step0 = Math.floor(this.bobT / Math.PI);
+        this.bobT += (moved / stride) * Math.PI;
+        if (Math.floor(this.bobT / Math.PI) !== step0) this.footstep();
       } else this.bobT = lerp(this.bobT, Math.round(this.bobT / Math.PI) * Math.PI, dt * 5);
     }
 
     // camera pose
-    const bobAmt = this.hidden ? 0 : 0.045 * clamp(this.speed / this.walkSpeed, 0, 1.6);
+    // walking bob: the head dips on every step, sways side to side and rolls a little; stronger when running
+    this.bobK = lerp(this.bobK || 0, this.hidden ? 0 : clamp(this.speed / this.walkSpeed, 0, 1.9), Math.min(1, dt * 8));
+    const bobAmt = 0.07 * this.bobK * (this.crouching ? 0.6 : 1);
+    const bobS = Math.sin(this.bobT), bobC = Math.sin(this.bobT * 0.5);
     let sx = 0, sy = 0;
     if (this.shakeT > 0) {
       this.shakeT -= dt;
@@ -124,8 +128,8 @@ export class Player {
       if (this.shakeT <= 0) this.shakeAmt = 0;
     }
     const eyeH = (this.hidden ? this.standHeight : this.height) - this.eye;
-    this.head.position.set(Math.cos(this.bobT * 0.5) * bobAmt * 0.5 + sx, eyeH + Math.abs(Math.sin(this.bobT)) * bobAmt + sy, 0);
-    this.head.rotation.set(this.pitch + sy * 0.5, 0, sx * 0.3, 'YXZ');
+    this.head.position.set(bobC * bobAmt * 0.7 + sx, eyeH + (Math.abs(bobS) - 0.5) * bobAmt + sy, 0);
+    this.head.rotation.set(this.pitch + sy * 0.5 - (1 - Math.abs(bobS)) * bobAmt * 0.12, 0, sx * 0.3 + bobC * bobAmt * 0.22, 'YXZ');
 
     // panting when out of breath
     const pant = this.hidden ? 0.1 : (1 - this.stamina01) * 0.5 + (this.exhausted > 0 ? 0.25 : 0);
@@ -272,7 +276,7 @@ export class Flashlight {
     const l = blocked ? { x: 0, y: 0 } : Input.look();
     this.sx = lerp(this.sx, -l.x * 0.004, Math.min(1, dt * 6));
     this.sy = lerp(this.sy, l.y * 0.004, Math.min(1, dt * 6));
-    const bob = Math.sin(G.time * 7) * 0.006 * p.speed01 * 2;
+    const bob = (Math.abs(Math.sin(p.bobT)) - 0.5) * 0.016 * (p.bobK || 0);
     this.vm.position.set(this.vmBase.x + this.sx, this.vmBase.y + this.sy + bob, this.vmBase.z);
     this.vm.visible = !p.hidden;
   }

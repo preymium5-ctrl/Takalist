@@ -125,7 +125,7 @@ export const TakasState = S;
 export class Takas {
   constructor(scene, pos, yawDeg, nav, game) {
     this.nav = nav; this.game = game;
-    this.dormantTime = 40; this.walkSpeed = 1.5; this.chaseSpeed = 3.7; this.sightRange = 15; this.fov = 115;
+    this.dormantTime = 40; this.walkSpeed = 1.5; this.chaseSpeed = 5.4;   // the player sprints at 5: he wins a straight race, not a corner this.sightRange = 15; this.fov = 115;
     this.killDistance = 1.35; this.anger = 0;
     this.state = S.Dormant; this.stateTime = 0;
     this.canSeePlayer = false; this.distanceToPlayer = 999;
@@ -152,7 +152,7 @@ export class Takas {
     this.eyesH = 1.66;
     this.breath = null;
     this.unsub = Noise.on((p, r) => this.onNoise(p, r));
-    this.nextHowl = this.dormantTime * 0.6;
+    this.nextHowl = 5;   // first howl soon after you get inside, then every few seconds
     this.lastPos = pos.clone();
   }
   get pos() { return this.root.position; }
@@ -213,12 +213,12 @@ export class Takas {
       case S.Wander: this.targetSpeed = this.walkSpeed + this.anger * 0.22; this.pickWander(); break;
       case S.Investigate: this.targetSpeed = this.walkSpeed * 1.5 + this.anger * 0.3; this.go(this.lastKnown); break;
       case S.Chase:
-        this.targetSpeed = this.chaseSpeed + this.anger * 0.3;
+        this.targetSpeed = this.chaseSpeed + this.anger * 0.08;
         if (prev !== S.Chase && this.time - this.screamT > 4) { this.scream(); if (Math.random() < 0.6) this.taunt(['t_found'], 1.3); }
         this.game?.ambient?.stinger();
         break;
       case S.Search: this.targetSpeed = this.walkSpeed * 1.3 + this.anger * 0.25; this.go(this.lastKnown); this.lostT = 0; break;
-      case S.DragOut: this.targetSpeed = this.chaseSpeed + 0.5; break;
+      case S.DragOut: this.targetSpeed = 4.2; break;
       default: this.targetSpeed = 0; this.path = null;
     }
   }
@@ -322,21 +322,26 @@ export class Takas {
   move(dt) {
     const stopped = this.state === S.Dormant || this.state === S.Frozen || this.state === S.Kill;
     let want = stopped || this.arrived() ? 0 : this.targetSpeed;
+    const yaw0 = this.root.rotation.y;
     if (this.path && this.path.length) {
       const tgt = this.path[0];
       const d = V(tgt.x - this.pos.x, 0, tgt.z - this.pos.z);
       const dist = d.length();
       if (dist < 0.35) { this.path.shift(); if (!this.path.length) this.path = null; }
       else {
-        this.faceTowards(tgt, dt * 7);
+        this.faceTowards(tgt, dt * (this.state === S.Chase ? 4.5 : 7));
         // slow down for sharp turns
         const ang = d.normalize().angleTo(this.forward);
         want *= clamp(1.2 - ang / 1.4, 0.2, 1);
         if (this.path.length === 1 && dist < 1) want *= Math.max(0.3, dist);
       }
     }
-    if (this.state === S.Chase && G.player && this.canSeePlayer) this.faceTowards(G.player.pos, dt * 8);
-    this.speed = moveTowards(this.speed, want, dt * 6);
+    if (this.state === S.Chase && G.player && this.canSeePlayer) this.faceTowards(G.player.pos, dt * 5);
+    // he's heavy: any steering left or right bleeds his speed, and he takes a while to build it back up
+    const dYaw = Math.atan2(Math.sin(this.root.rotation.y - yaw0), Math.cos(this.root.rotation.y - yaw0));
+    this.turnRate = lerp(this.turnRate || 0, Math.abs(dYaw) / Math.max(dt, 1e-4), Math.min(1, dt * 10));
+    if (want > this.walkSpeed * 1.6) want *= clamp(1.08 - this.turnRate * 0.4, 0.45, 1);
+    this.speed = moveTowards(this.speed, want, dt * (want < this.speed ? 8 : this.state === S.Chase ? 2.2 : 4));
     const p = this.pos;
     p.addScaledVector(this.forward, this.speed * dt);
     Colliders.resolve(p, 0.3, 0, 1.9);
@@ -351,8 +356,16 @@ export class Takas {
     G.player?.shake(0.15, 0.4);
   }
   howl(forced) {
-    this.nextHowl = this.time + rand(35, 70) / (1 + this.anger * 0.4);
-    Audio.play3D(Synth.howl(), this.faceTarget, { vol: 1, min: 8, max: 220, pitch: rand(0.9, 1.05), echo: true, reverb: 0.5 });
+    this.nextHowl = this.time + rand(9, 15) / (1 + this.anger * 0.2);
+    const buf = Synth.howl();
+    if (!buf) return;
+    const pitch = rand(0.9, 1.05);
+    // the real howl comes from him, so you can tell which way he is...
+    Audio.play3D(buf, this.faceTarget, { vol: 1.6, min: 14, max: 260, pitch, echo: true, reverb: 0.5 });
+    // ...and the whole house carries it, so walls and distance never swallow it
+    const layer = clamp(0.75 - this.distanceToPlayer / 70, 0.35, 0.6);
+    setTimeout(() => { if (this.state !== S.Frozen) Audio.play2D(buf, layer, pitch, { echo: true, reverb: 0.7 }); }, 70);
+    Audio.duckMusic(0.4, buf.duration / pitch);
     if (forced) G.player?.shake(0.05, 1.5);
   }
   // his voice: whispered taunts while he hunts for you
@@ -365,7 +378,7 @@ export class Takas {
   sounds(dt) {
     const st = this.state;
     if ((st === S.Search || st === S.Investigate) && this.distanceToPlayer < 22 && this.time > (this.nextTaunt || 0)) this.taunt(['t_hear', 't_where', 't_comeout']);
-    if (st !== S.Dormant && st !== S.Frozen && st !== S.Kill && st !== S.Chase && this.time > this.nextHowl) this.howl(false);
+    if (st !== S.Frozen && st !== S.Kill && this.time > this.nextHowl && this.time - this.screamT > 3) this.howl(false);
     if (!this.breath && Audio.ready) this.breath = Audio.loop(Synth.breath(), { pos: this.faceTarget, vol: 0.5, min: 1.2, max: 11 });
     if (this.breath) {
       this.breath.setPos(this.faceTarget);
