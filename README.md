@@ -10,6 +10,8 @@ Every generator you start is loud, and each one makes Crazy Takas angrier: he ge
 
 ## Play in the browser (web version, Three.js)
 
+**Play online:** https://takalist.vercel.app (source: https://github.com/preymium5-ctrl/Takalist). Every push to `main` redeploys it automatically on Vercel (root directory `Web`, Vite preset).
+
 The game also runs as an HTML/WebGL game, with no Unity needed. It uses the same models, textures and sounds, and the same mansion, monster AI and story.
 
 **Easiest way:** double-click **`Play Crazy Takas.bat`** in this folder. Your browser opens the game at `http://localhost:5173`. Keep the black window open while you play.
