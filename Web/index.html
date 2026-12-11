@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Crazy Takas</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: 'Courier New', Courier, monospace; color: #e8e2d6; user-select: none; }
+    canvas { display: block; }
+    .layer { position: fixed; inset: 0; pointer-events: none; }
+    #fade { background: #000; opacity: 1; }
+    #red { background: radial-gradient(ellipse at center, rgba(120,0,0,0.2) 0%, rgba(140,0,0,0.95) 90%); opacity: 0; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255,255,255,0.55); }
+    #prompt { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); text-align: center; display: none; text-shadow: 0 0 6px #000, 0 0 2px #000; font-size: 20px; }
+    #prompt-bar { width: 220px; height: 6px; margin: 8px auto 0; background: rgba(255,255,255,0.15); }
+    #prompt-fill { height: 100%; width: 0; background: #d9cfa8; }
+    #objective { position: fixed; left: 28px; top: 22px; max-width: 46vw; font-size: 17px; line-height: 1.5; color: #d8d0bd; text-shadow: 0 0 6px #000; white-space: pre-line; }
+    #subtitle { position: fixed; left: 50%; bottom: 9%; transform: translateX(-50%); max-width: 70vw; text-align: center; font-size: 22px; padding: 6px 14px; background: rgba(0,0,0,0.45); display: none; }
+    #center { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); font-size: 18px; opacity: 0; transition: opacity 0.6s; text-shadow: 0 0 6px #000; }
+    #vitals { position: fixed; left: 28px; bottom: 26px; width: 200px; font-size: 13px; display: none; text-shadow: 0 0 4px #000; }
+    .bar { height: 5px; background: rgba(255,255,255,0.12); margin: 3px 0 10px; }
+    .bar > div { height: 100%; width: 100%; }
+    #stamina-fill { background: #8fb3a6; }
+    #battery-fill { background: #d8c27a; }
+    .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; pointer-events: auto; }
+    .screen.show { display: flex; }
+    #title { background: transparent; pointer-events: none; }
+    #title-main { font-size: clamp(48px, 9vw, 120px); color: #c8bfae; letter-spacing: 0.08em; text-shadow: 0 0 20px #400; }
+    #title-sub { font-size: 20px; color: #8d877b; margin-top: 8px; }
+    #paper { background: rgba(0,0,0,0.88); }
+    #paper img { max-height: 88vh; max-width: 90vw; box-shadow: 0 0 40px #000; }
+    #paper .hint { margin-top: 10px; color: #999; font-size: 14px; }
+    #pause, #big { background: rgba(0,0,0,0.82); }
+    #big-title { font-size: clamp(40px, 7vw, 96px); color: #b11; letter-spacing: 0.1em; }
+    #big.win #big-title { color: #ddd; }
+    #big-sub { font-size: 20px; margin: 18px 0 26px; line-height: 1.6; color: #cfc7b8; }
+    /* graphics quality: three clickable buttons, the active one lit */
+    .qrow { margin-top: 16px; font-size: 16px; color: #b9b1a2; }
+    .qrow button { min-width: 0; padding: 6px 18px; margin: 4px 3px; font-size: 16px; }
+    .qrow button.on { background: #5a2a22; border-color: #c9775f; color: #fff; }
+    .qrow .qnote { display: block; font-size: 12px; color: #777; margin-top: 4px; min-height: 14px; }
+    /* no mouse cursor while you're actually playing */
+    body.hide-cursor, body.hide-cursor * { cursor: none !important; }
+    button { font-family: inherit; font-size: 20px; color: #e8e2d6; background: #1a1515; border: 1px solid #5a4a42; padding: 10px 30px; margin: 6px; cursor: pointer; min-width: 220px; }
+    button:hover { background: #3a2622; }
+    .keys { color: #8f897e; font-size: 14px; margin-top: 22px; line-height: 1.8; }
+    #start { background: #000 radial-gradient(ellipse at center, #1a0d0d 0%, #000 70%); z-index: 20; }
+    #start h1 { font-size: clamp(52px, 10vw, 130px); margin: 0; color: #cdbfa8; letter-spacing: 0.08em; text-shadow: 0 0 30px #600; font-weight: normal; }
+    #start p { color: #8f877a; max-width: 640px; line-height: 1.6; }
+    #loadbar { width: 320px; height: 4px; background: #222; margin: 20px auto; }
+    #loadfill { width: 0; height: 100%; background: #8a2a20; transition: width 0.2s; }
+    #quality { margin-top: 6px; font-size: 15px; color: #8f877a; }
+    #quality select { font-family: inherit; background: #1a1515; color: #ddd; border: 1px solid #5a4a42; padding: 4px; }
+    #perf { position: fixed; right: 10px; bottom: 8px; font: 11px monospace; color: #555; }
+  </style>
+</head>
+<body>
+  <div id="fade" class="layer"></div>
+  <div id="red" class="layer"></div>
+  <div id="crosshair" style="display:none"></div>
+  <div id="prompt"><div id="prompt-text"></div><div id="prompt-bar"><div id="prompt-fill"></div></div></div>
+  <div id="objective" style="display:none"></div>
+  <div id="subtitle"></div>
+  <div id="center"></div>
+  <div id="vitals">STAMINA<div class="bar"><div id="stamina-fill"></div></div>FLASHLIGHT<div class="bar"><div id="battery-fill"></div></div></div>
+  <div id="title" class="screen"><div id="title-main"></div><div id="title-sub"></div></div>
+  <div id="paper" class="screen"><img src="assets/tex/newspaper.jpg" alt="Newspaper about Crazy Takas" /><div class="hint">[E] / [Space] put it down</div></div>
+  <div id="pause" class="screen">
+    <div style="font-size:42px;margin-bottom:6px">PAUSED</div>
+    <div style="font-size:13px;color:#8a8275;margin-bottom:16px">Click Resume to grab the mouse again, then you can turn all the way around.</div>
+    <button id="pause-resume">Resume</button>
+    <button id="pause-restart">Restart</button>
+    <div class="qrow">Graphics:
+      <button data-q="high">High</button><button data-q="medium">Medium</button><button data-q="low">Low</button>
+      <span class="qnote"></span></div>
+    <div style="margin-top:16px">Mouse sensitivity: <span id="sens-val"></span><br><input id="sens" type="range" min="0.2" max="3" step="0.05" style="width:260px" /></div>
+    <div class="keys">WASD move &nbsp; SHIFT sprint &nbsp; C crouch &nbsp; E interact (hold for some) &nbsp; F flashlight &nbsp; ESC pause</div>
+  </div>
+  <div id="big" class="screen"><div id="big-title"></div><div id="big-sub"></div><button id="big-retry">Try again (R)</button></div>
+  <div id="start" class="screen show">
+    <h1>CRAZY TAKAS</h1>
+    <p>A boy from Cabanatuan City was taken for experiments in Russia. Something came back.<br>
+      Fuel the three generators, find the main key, and get out of the mansion alive.</p>
+    <div id="loadbar"><div id="loadfill"></div></div>
+    <div id="loadtext" style="color:#777;font-size:14px">Loading...</div>
+    <button id="play" style="display:none;margin-top:18px">CLICK TO PLAY</button>
+    <div id="quality" class="qrow">Graphics:
+      <button data-q="high">High</button><button data-q="medium">Medium</button><button data-q="low">Low</button>
+      <span class="qnote"></span></div>
+    <div class="keys">Headphones recommended. &nbsp; WASD move &nbsp; mouse look &nbsp; SHIFT sprint &nbsp; C crouch<br>
+      E interact &nbsp; F flashlight &nbsp; ESC pause &nbsp; SPACE skip the drive</div>
+    <div style="margin-top:14px;font-size:11px;color:#5d5850">Sound effects, music and voices created with ElevenLabs (elevenlabs.io)</div>
+  </div>
+  <div id="perf"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

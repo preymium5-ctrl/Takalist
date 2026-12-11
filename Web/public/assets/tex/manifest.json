@@ -1,0 +1,279 @@
+{
+ "ph_ArmChair_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_Chandelier_02": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_GothicBed_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_GothicCabinet_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_GothicCommode_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_Rockingchair_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_Sofa_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_Television_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_boulder_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_caged_hanging_light": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg",
+  "emit": "jpg"
+ },
+ "ph_cardboard_box_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_chemistry_set": {
+  "diff": "png",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_covered_car": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_dead_tree_trunk": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_dining_chair_02": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_dining_table": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_drawer_cabinet": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_gothic_coffee_table": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_industrial_microscope": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_large_castle_door": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_large_iron_gate": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_medical_box": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_metal_jerrycan": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_metal_office_desk": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_metal_tool_chest": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_old_bed_frame": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_old_gas_mask": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_old_military_crate": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_ornate_mirror_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_portable_generator": {
+  "diff": "png",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_rock_moss_set_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_russian_food_cans_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_steel_frame_shelves_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_trashbag": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_tree_stump_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_vintage_flashlight": {
+  "diff": "png",
+  "nor": "jpg",
+  "orm": "jpg",
+  "emit": "jpg"
+ },
+ "ph_vintage_grandfather_clock_01": {
+  "diff": "png",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_wheelchair_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_wooden_bookshelf_worn": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "ph_wooden_crate_01": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "asphalt_snow": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "concrete_floor_02": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "damaged_plaster": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "dark_wooden_planks": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "decrepit_wallpaper": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "denim_fabric": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "dirty_tiles": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "knotted_pine_bark": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "metal_plate": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "painted_plaster_wall": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "roof_slates_02": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "rustic_stone_wall": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "rusty_metal_02": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "snow_02": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ },
+ "wood_floor_worn": {
+  "diff": "jpg",
+  "nor": "jpg",
+  "orm": "jpg"
+ }
+}

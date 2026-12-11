@@ -1,0 +1,28 @@
+# dependencies and build output (recreated by npm install / npm run build)
+Web/node_modules/
+Web/dist/
+
+# leftover copies from audio generation
+Web/audio_raw/dupes/
+Web/audio_raw/vo_chris_old/
+Web/audio_raw/.marker
+Web/audio_raw/.vomarker
+
+# large third-party downloads (free to re-download: Blender Human Base Meshes, Poly Haven)
+Blender/basemesh_download/
+Unity/CrazyTakas/PolyHaven/
+
+# Unity generated folders, if the project is ever opened
+Unity/**/Library/
+Unity/**/Temp/
+Unity/**/Logs/
+Unity/**/obj/
+Unity/**/UserSettings/
+
+# local settings / OS junk
+.claude/settings.local.json
+.vercel
+.env*
+Thumbs.db
+desktop.ini
+*.blend1
