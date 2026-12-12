@@ -118,8 +118,8 @@ export class Player {
 
     // camera pose
     // walking bob: the head dips on every step, sways side to side and rolls a little; stronger when running
-    this.bobK = lerp(this.bobK || 0, this.hidden ? 0 : clamp(this.speed / this.walkSpeed, 0, 1.9), Math.min(1, dt * 8));
-    const bobAmt = 0.07 * this.bobK * (this.crouching ? 0.6 : 1);
+    this.bobK = lerp(this.bobK || 0, this.hidden ? 0 : clamp(this.speed / this.walkSpeed, 0, 1.4), Math.min(1, dt * 8));
+    const bobAmt = 0.035 * this.bobK * (this.crouching ? 0.6 : 1);
     const bobS = Math.sin(this.bobT), bobC = Math.sin(this.bobT * 0.5);
     let sx = 0, sy = 0;
     if (this.shakeT > 0) {
@@ -128,8 +128,8 @@ export class Player {
       if (this.shakeT <= 0) this.shakeAmt = 0;
     }
     const eyeH = (this.hidden ? this.standHeight : this.height) - this.eye;
-    this.head.position.set(bobC * bobAmt * 0.7 + sx, eyeH + (Math.abs(bobS) - 0.5) * bobAmt + sy, 0);
-    this.head.rotation.set(this.pitch + sy * 0.5 - (1 - Math.abs(bobS)) * bobAmt * 0.12, 0, sx * 0.3 + bobC * bobAmt * 0.22, 'YXZ');
+    this.head.position.set(bobC * bobAmt * 0.5 + sx, eyeH + (Math.abs(bobS) - 0.5) * bobAmt + sy, 0);
+    this.head.rotation.set(this.pitch + sy * 0.5 - (1 - Math.abs(bobS)) * bobAmt * 0.08, 0, sx * 0.3 + bobC * bobAmt * 0.12, 'YXZ');
 
     // panting when out of breath
     const pant = this.hidden ? 0.1 : (1 - this.stamina01) * 0.5 + (this.exhausted > 0 ? 0.25 : 0);
@@ -276,7 +276,7 @@ export class Flashlight {
     const l = blocked ? { x: 0, y: 0 } : Input.look();
     this.sx = lerp(this.sx, -l.x * 0.004, Math.min(1, dt * 6));
     this.sy = lerp(this.sy, l.y * 0.004, Math.min(1, dt * 6));
-    const bob = (Math.abs(Math.sin(p.bobT)) - 0.5) * 0.016 * (p.bobK || 0);
+    const bob = (Math.abs(Math.sin(p.bobT)) - 0.5) * 0.008 * (p.bobK || 0);
     this.vm.position.set(this.vmBase.x + this.sx, this.vmBase.y + this.sy + bob, this.vmBase.z);
     this.vm.visible = !p.hidden;
   }

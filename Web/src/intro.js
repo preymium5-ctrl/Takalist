@@ -5,13 +5,16 @@ import { Audio, Synth, Music, Voice } from './audio.js';
 import { HUD } from './hud.js';
 import { Input } from './input.js';
 import { G, Colliders, Interactables, wait, rand, clamp, lerp, moveTowards } from './world.js';
-import { model, spawn, fit, mat, MB, instanced, quality } from './assets.js';
+import { model, spawn, fit, mat, MB, instanced, quality, original } from './assets.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { FlickerLight } from './items.js';
 import { Ambient, Snow } from './ambient.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const deg = THREE.MathUtils.degToRad;
 const RoadX = (z) => 9 * Math.sin(z * 0.022) * clamp((-z - 45) / 70, 0, 1);
+const RoadStart = -600;
+const DieDist = 28;       // the engine dies this far before the end of the drive and the car coasts to a stop   // long enough that the car is still driving when the radio story ends
 const nearRoadOrYard = (x, z) =>
   (z < -28 && Math.abs(x - RoadX(z)) < 8.5) || Math.hypot(x, z + 4) < 27 || (Math.abs(x) < 9 && z > -42 && z < -8);
 
@@ -43,11 +46,11 @@ export class IntroLevel {
     g.add(new THREE.HemisphereLight(0x3a4866, 0x0c0c10, 0.3));
 
     // ground + road
-    const gr = new MB(3); gr.box(V(-280, -1, -330), V(280, 0, 220), true, false);
+    const gr = new MB(3); gr.box(V(-280, -1, RoadStart - 80), V(280, 0, 220), true, false);
     const ground = gr.mesh('Ground_Snow'); ground.castShadow = false; g.add(ground);
     const road = new MB(5);
     const center = [];
-    for (let z = -260; z <= -30; z += 4) center.push(V(RoadX(z), 0.03, z));
+    for (let z = RoadStart - 20; z <= -30; z += 4) center.push(V(RoadX(z), 0.03, z));
     const right = (i) => {
       const a = center[Math.max(0, i - 1)], b = center[Math.min(center.length - 1, i + 1)];
       const d = b.clone().sub(a).setY(0).normalize();
@@ -124,6 +127,13 @@ export class IntroLevel {
       n++;
       if (Math.abs(x) < 45 && z > -85 && z < 35) Colliders.add(V(x - 0.4, 0, z - 0.4), V(x + 0.4, 6, z + 0.4));
     }
+    // the extra stretch of road the drive starts on: woods along both sides
+    for (let i = 0, n = 0; i < 2000 && n < 320; i++) {
+      const z = rand(RoadStart - 60, -270), side = Math.random() < 0.5 ? -1 : 1, x = RoadX(z) + side * rand(9, 75);
+      const isDead = Math.random() < 0.22;
+      (isDead ? dead : pines).push({ pos: V(x, 0, z), yaw: rand(0, 360), size: isDead ? rand(6, 11) : rand(9, 17) });
+      n++;
+    }
     g.add(instanced('PineTree', pines, 'Tree_Bark'), instanced('DeadTree', dead, 'Tree_Bark'));
     const scatter = (id, count, a, b, byHeight) => {
       for (let i = 0, made = 0; i < count * 6 && made < count; i++) {
@@ -141,7 +151,7 @@ export class IntroLevel {
 
     // car + drive path (right-hand lane)
     this.path = [];
-    for (let z = -250; z <= -38; z += 12) {
+    for (let z = RoadStart; z <= -38; z += 12) {
       const p = V(RoadX(z), 0, z);
       const d = V(RoadX(z + 1) - RoadX(z), 0, 1).normalize();
       p.add(V(-d.z, 0, d.x).multiplyScalar(1.7));
@@ -169,6 +179,15 @@ export class IntroLevel {
     for (const x of [-0.65, 0.65]) this.tails.push(this.lights.add({ pos: V(0, 0, 0), color: 0xff0d08, intensity: 0.3, distance: 3, follow: [car, V(x, 0.8, -2.4)] }));
     this.lights.add({ pos: V(0, 0, 0), color: 0x4de6d9, intensity: 0.012, distance: 1.4, follow: [car, V(-0.4, 1.05, 0.4)] });
 
+    // his silhouette: a pitch-black Takas that stands in the headlights for a moment when the engine dies
+    const sil = cloneSkinned(original('CrazyTakas', 'Takas_Body'));
+    const black = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    sil.traverse((o) => { if (o.isMesh) { o.material = black; o.castShadow = false; o.frustumCulled = false; } });
+    this.silhouette = new THREE.Group(); this.silhouette.add(sil);
+    fit(sil, V(0, 0, 0), 2.05, true);
+    this.silhouette.visible = false;
+    g.add(this.silhouette);
+
     this.snow = new Snow(scene, quality === 'low' ? 2500 : 5000, 50);
     this.ambient = new Ambient(true);
     G.level = this;
@@ -195,46 +214,58 @@ export class IntroLevel {
       HUD.subtitle('RADIO:  ' + text, s);
       const v = Voice.forText('RADIO: ' + text);   // the newsreader (played by the subtitle)
       if (!v) Audio.play2D(Synth.radioVoice(s, seed), 0.55, 1, { reverb: 0 });
-      await wait(Math.max(s, v ? Voice.duration(v.id) + 0.2 : 0) + 0.4, skip);
+      await wait(radioWait(text, s), skip);
     };
+
+    // how long the story in the car takes, so the drive can be paced to end with the engine dying
+    const vdur = (text, s) => { const v = Voice.forText(text); return v ? Voice.duration(v.id) : 0; };
+    const NARRATION = 'Every winter, someone disappears on this road. The police never find them. Tonight, the snow is falling... and something in the woods is awake.';
+    const RADIO = [
+      ['...police are still searching the forest after another disappearance this week...', 5, 1],
+      ['...the suspect, known only as "Crazy Takas", was born in Cabanatuan City, in the Philippines...', 5.5, 2],
+      ['...taken as a boy, reportedly for illegal human experiments in Russia. Doctors who examined the site...', 6, 3],
+      ['...he is heavyset, wears pink glasses, and is extremely dangerous. Do not approach him...', 5.5, 4],
+      ['...if you hear howling in the woods, leave the area immedi--', 3.5, 5],
+    ];
+    const radioWait = (text, s) => Math.max(s, vdur('RADIO: ' + text) ? vdur('RADIO: ' + text) + 0.2 : 0) + 0.4;
+    this.scriptT = 0;
+    this.dieAt = 1.5 + Math.max(4.5, vdur(NARRATION) ? vdur(NARRATION) + 0.8 : 0) + RADIO.reduce((a, [t, s]) => a + radioWait(t, s), 0) + 1.5 + 3.5 + 4;
 
     Music.set('bgm_drive', 0.55, 4);
     HUD.title('CRAZY TAKAS', 'a horror game');
     await wait(1.5, skip);
     HUD.fadeTo(0, 4);
     // the narrator opens the story over the title card
-    const NARRATION = 'Every winter, someone disappears on this road. The police never find them. Tonight, the snow is falling... and something in the woods is awake.';
     if (!this.skip) HUD.subtitle(NARRATION, 9);
     const narr = Voice.forText(NARRATION);
     await wait(Math.max(4.5, narr ? Voice.duration(narr.id) + 0.8 : 0), skip);
     HUD.title(null);
     HUD.center('Press SPACE to skip', 3);
-    await radio('...police are still searching the forest after another disappearance this week...', 5, 1);
-    await radio('...the suspect, known only as "Crazy Takas", was born in Cabanatuan City, in the Philippines...', 5.5, 2);
-    await radio('...taken as a boy, reportedly for illegal human experiments in Russia. Doctors who examined the site...', 6, 3);
-    await radio('...he is heavyset, wears pink glasses, and is extremely dangerous. Do not approach him...', 5.5, 4);
-    await radio('...if you hear howling in the woods, leave the area immedi--', 3.5, 5);
+    for (const [text, s, seed] of RADIO) await radio(text, s, seed);
     if (!this.skip) this.radio?.setVolume(0.3);
     await wait(1.5, skip);
     say("...and the signal's gone. Perfect.", 3);
     await wait(3.5, skip);
     if (!this.skip) Audio.play3D(Synth.howl(), V(-170, 12, 40), { vol: 1, min: 40, max: 500, pitch: 0.95, echo: true, reverb: 0.6 });
     await wait(4, skip);
-    say('What... was that?', 3);
-    await wait(4, skip);
-    while (!this.skip && this.driving && this.remaining() > 25) await wait(0);
+    // still driving: the engine dies while the car is rolling
+    while (!this.skip && this.driving && this.remaining() > DieDist) await wait(0);
+    this.dying = true;
     if (!this.skip) {
       Audio.play3D(Synth.engineDie(), this.car.position, { vol: 0.9, min: 2, max: 40, reverb: 0.3 });
-      this.flickerHeadlights();
+      this.flickerHeadlights(true);
     }
     let slow = 0;
     while (!this.skip && this.driving && this.speed > 0.05) {
       await wait(0);
-      slow += G.dt; this.speed = moveTowards(this.speed, 0, G.dt * 2.2);
+      slow += G.dt; this.speed = moveTowards(this.speed, 0, G.dt * 2.6);
       this.engine?.setVolume(lerp(0.45, 0, clamp(slow / 1.5, 0, 1)));
     }
     this.driving = false;
     this.engine?.stop(); this.radio?.stop();
+    await wait(0.6, skip);
+    say('What... was that?', 3);
+    await wait(3.4, skip);
     say('No, no, no... come on!', 2.5);
     await wait(3, skip);
     say('Dead. In the middle of nowhere, in a blizzard.', 3.5);
@@ -280,14 +311,32 @@ export class IntroLevel {
     this.car.rotation.y = Math.atan2(d.x, d.z);
     this.pathIndex = n;
   }
-  async flickerHeadlights() {
+  async flickerHeadlights(withSilhouette = false) {
     const base = this.heads.map((h) => h.intensity);
-    for (let k = 0; k < 14; k++) {
-      const m = Math.random() < 0.5 ? 0.05 : 1;
-      this.heads.forEach((h, i) => { h.intensity = base[i] * m; });
-      await wait(rand(0.04, 0.18));
+    const set = (m) => this.heads.forEach((h, i) => { h.intensity = base[i] * m; });
+    for (let k = 0; k < 6; k++) { set(Math.random() < 0.5 ? 0.05 : 1); await wait(rand(0.04, 0.16)); }
+    if (withSilhouette && !this.skip) {
+      // lights cut out... and come back with him standing on the road ahead, black against the snow
+      set(0.03); await wait(0.35);
+      this.showSilhouette();
+      set(1); Audio.play2D(Synth.stinger(), 0.6);
+      await wait(1.1);
+      for (let k = 0; k < 4; k++) { set(Math.random() < 0.5 ? 0.05 : 1); await wait(rand(0.05, 0.14)); }
+      // dark again for a heartbeat, and when the light returns he's gone
+      set(0.03); await wait(0.45);
+      this.silhouette.visible = false;
     }
-    this.heads.forEach((h, i) => { h.intensity = base[i] * 0.3; });
+    for (let k = 0; k < 4; k++) { set(Math.random() < 0.5 ? 0.05 : 1); await wait(rand(0.04, 0.18)); }
+    set(0.3);
+  }
+  showSilhouette() {
+    const car = this.car;
+    const fwd = V(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y));
+    const right = V(-fwd.z, 0, fwd.x);   // toward the shoulder of our lane
+    const at = car.position.clone().addScaledVector(fwd, 17).addScaledVector(right, 1.6).setY(0);
+    this.silhouette.position.copy(at);
+    this.silhouette.rotation.y = Math.atan2(-fwd.x, -fwd.z);   // facing the car
+    this.silhouette.visible = true;
   }
 
   async onPaperRead() {
@@ -339,6 +388,12 @@ export class IntroLevel {
     if (!this.driving) return;
     if (this.skip) { this.jumpToEnd(); this.driving = false; return; }
     const car = this.car;
+    if (!this.dying && this.dieAt) {
+      // pace the drive so the car reaches the spot where it dies right as the story in the car ends
+      this.scriptT += dt;
+      const left = Math.max(0.5, this.dieAt - this.scriptT);
+      this.speed = moveTowards(this.speed, clamp((this.remaining() - DieDist) / left, 5, 13), dt * 1.5);
+    }
     while (this.pathIndex < this.path.length) {
       const to = this.path[this.pathIndex].clone().sub(car.position).setY(0);
       if (to.length() < 1.5) { this.pathIndex++; continue; }
@@ -357,6 +412,7 @@ export class IntroLevel {
     this.disposed = true;
     this.engine?.stop(); this.radio?.stop(); this.ambient.stop();
     Music.set('bgm_drive', 0, 2.5);
+    this.group.remove(this.silhouette);   // shares geometry with the real Takas: don't dispose it
     G.scene.remove(this.group);
     G.scene.remove(this.snow.points);
     this.group.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
